@@ -1,4 +1,41 @@
-# FaceVitals: SP Cup 2027, Round 1
+# FaceVitals: SP Cup 2027, Rounds 1 and 2
+
+## Round 2: pulse rate and oxygen saturation
+
+Round 2 keeps the dataset-specific Round 1 pulse-rate estimator and adds an optical oxygen-saturation (SpO₂) estimator. Both outputs come from the same face video.
+
+| Dataset and split | Output | Paired observations | People | MAE | RMSE | Bias | Pearson r |
+|---|---|---:|---:|---:|---:|---:|---:|
+| OD development | HR (bpm) | 218 videos | 158 | 7.932 | 11.592 | −0.595 | 0.7223 |
+| OD development | SpO₂ (percentage points) | 218 videos | 158 | 2.051 | 2.954 | +0.211 | 0.3994 |
+| OD historical holdout | HR (bpm) | 71 of 72 videos | 40 | 9.582 | 11.813 | +0.747 | 0.6414 |
+| OD historical holdout | SpO₂ (percentage points) | 72 videos | 41 | 2.035 | 2.398 | +0.104 | 0.6183 |
+| MCD participant folds | HR (bpm) | 1,959 windows | 60 | 1.511 | 3.707 | −0.088 | 0.9652 |
+| MCD participant folds | SpO₂ (percentage points) | 119 visits | 60 | 0.841 | 1.359 | +0.035 | 0.1426 |
+
+MAE gives each person equal weight. RMSE, signed bias (estimate minus reference), and Pearson correlation use individual paired observations. These are research evaluations. The OD holdout had been examined in earlier experiments and is exploratory. The table scores each output wherever it is available. Restricting OD holdout to the 71 videos with both outputs gives a SpO₂ MAE of 2.049 percentage points. [Full-precision results](reports/r23_two_routes_followup_20261205/round2/recorded_scores.csv)
+
+**OD.** The OD joint reader applies the frozen correlated-family guard to produce one pulse rate per video. This refinement accounts for the difference from the original Round 1 joint result below. A separate reader uses color measurements from the face, forehead and cheeks. It updates SpO₂ every five seconds starting at second 10. For evaluation we compare the last available update through second 30 with the recording label. These labels support a video-level comparison only.
+
+**MCD.** The six-source P4m reader estimates pulse rate in valid 10-second windows, scored against contact PPG. The oxygen model uses baseline and pulsatile color features from the same face crops. We take the median window prediction for each visit and compare it with the fingertip reading taken before recording. The small SpO₂ MAE needs context: 97 of 119 references fall between 98% and 99%, and a constant 98% estimate achieves an MAE of 0.858 percentage points. The low correlation limits what this result shows about tracking changes in saturation.
+
+### Run Round 2 on a video
+
+From the repository root, complete the [Linux video setup](docs/RUN_VIDEO.md), including the CPU PyTorch environment for MCD. Create an environment for the Round 2 command:
+
+```bash
+python3.12 -m venv .venv/round2
+.venv/round2/bin/python -m pip install numpy pandas scipy scikit-learn joblib threadpoolctl
+CLI=reports/r23_two_routes_followup_20261205/round2/predict_video.py
+.venv/round2/bin/python "$CLI" --dataset OD --activity Task --video /path/to/od.mp4 --output output/round2_od
+.venv/round2/bin/python "$CLI" --dataset MCD --video /path/to/mcd.mp4 --output output/round2_mcd
+```
+
+Choose a new output directory for each run. For OD, supply the recorded activity (`Resting`, `Task`, or `Walking`). For MCD, supply `--clock /path/to/acquisition_clock.npz` when reproducing windows from a source-bound acquisition clock. Otherwise the reader uses video timestamps. Omit `--fold` for new subjects. The inference command uses the deployment oxygen model; the table reports the archived evaluation splits.
+
+Read `processed_output.csv` for predictions and `result.json` for the video summary. The `round1/` subdirectory contains the underlying HR result. A blank HR with `hr_abstain=true` marks an abstention. OD videos shorter than ten seconds have no scheduled oxygen update.
+
+## Round 1: pulse rate
 
 Estimate pulse rate (PR, bpm) from face videos. For BTC, `predict.py` uses **BTC joint** by default. For UBFC2 and MCD, use **P4m** through `predict_public.py`.
 

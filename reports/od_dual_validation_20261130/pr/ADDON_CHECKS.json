@@ -1,0 +1,36 @@
+{
+  "addon_sha256": "d4864aa757ffa30a30ecf69f34a9fe1da38c6cc6da83e3452ccdbbe529e911ac",
+  "development_recordings": 218,
+  "holdout_measured": 71,
+  "tolerance_bpm": 1e-08,
+  "raw_checks": {
+    "low": {
+      "id": "S_AB98_Resting",
+      "branch": "low_bitrate_fallback",
+      "anchor": 87.0083596792166,
+      "guard": 83.0083596792166,
+      "views": {},
+      "hybrid": null,
+      "robust": null,
+      "matched": true
+    },
+    "high": {
+      "id": "S_N46_Bright_Task1",
+      "branch": "ME-flow.pure",
+      "anchor": 97.0,
+      "guard": 94.875,
+      "views": {
+        "c4_vga": 97.0,
+        "c6_us1": 97.0,
+        "split10": 96.5
+      },
+      "hybrid": 97.0,
+      "robust": 97.0,
+      "matched": true
+    },
+    "abstention": {
+      "id": "S_AB75_Resting",
+      "matched": true
+    }
+  }
+}

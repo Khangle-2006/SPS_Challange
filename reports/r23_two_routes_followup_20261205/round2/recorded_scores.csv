@@ -1,0 +1,11 @@
+dataset,split,scope,parameter,endpoint,estimates,paired,people_scored,mae_person,rmse_observation,bias_observation,pearson_r
+OD,development,each parameter,HR,whole video,218,218,158,7.931690099907528,11.592215964975491,-0.5952579829518007,0.722250849375176
+OD,development,each parameter,SpO2,last available update through 30 s,218,218,158,2.051257054795069,2.954059636564795,0.2113388833707261,0.3994286978452908
+OD,historical holdout,each parameter,HR,whole video,71,71,40,9.58191720766673,11.812961421621068,0.7470488058640877,0.641359209861843
+OD,historical holdout,each parameter,SpO2,last available update through 30 s,72,72,41,2.034796649502688,2.3984894402859025,0.10361643063691478,0.6182545330160951
+OD,historical holdout,both parameters scored,HR,whole video,71,71,40,9.58191720766673,11.812961421621068,0.7470488058640877,0.641359209861843
+OD,historical holdout,both parameters scored,SpO2,last available update through 30 s,71,71,40,2.049023458726359,2.40904915841869,0.08443181303242298,0.607372962688781
+MCD,original participant folds,each parameter,HR,10-second window,1959,1959,60,1.5108697696470246,3.7073145516178196,-0.08771116481623277,0.9652052750585548
+MCD,original participant folds,each parameter,SpO2,median across windows per visit,119,119,60,0.8413934285518088,1.3588374184239982,0.03512264473652081,0.1426460797998563
+UBFC2,original participant folds,each parameter,HR,10-second window,193,193,35,0.7464425223214286,1.7840858025250308,0.006830877590673575,0.994857871923112
+UBFC2,original participant folds,each parameter,SpO2,median across windows per visit,35,0,0,,,,
