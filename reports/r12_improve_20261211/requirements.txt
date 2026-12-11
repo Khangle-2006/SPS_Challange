@@ -1,0 +1,7 @@
+# Shared numerical packages for Linux, Python 3.12.
+# Install the dataset-specific scikit-learn version with this file as in the root README.
+numpy==2.5.5
+scipy==1.18.1
+pandas==3.1.2
+joblib==1.6.0
+threadpoolctl==3.8.0

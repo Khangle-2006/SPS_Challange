@@ -1,39 +1,65 @@
-# FaceVitals: SP Cup 2027, Rounds 1 and 2
+# FaceVitals · SP Cup 2027
 
-## Round 2: pulse rate and oxygen saturation
+## Rounds 1 and 2 on OD and MCD
 
-Round 2 keeps the dataset-specific Round 1 pulse-rate estimator and adds an optical oxygen-saturation (SpO₂) estimator. Both outputs come from the same face video.
+Round 1 estimates pulse rate (HR) from a face video. Round 2 uses the same HR estimate and adds oxygen saturation (SpO₂). The December 11 release includes the updated **OD joint** reader for the organizer dataset (OD) and **P4m** reader for MCD. Both run offline. [Run the updated readers](#run-the-updated-readers) · [Methods and evaluation protocol](reports/r12_improve_20261211/README.md)
 
-| Dataset and split | Output | Paired observations | People | MAE | RMSE | Bias | Pearson r |
-|---|---|---:|---:|---:|---:|---:|---:|
-| OD development | HR (bpm) | 218 videos | 158 | 7.932 | 11.592 | −0.595 | 0.7223 |
-| OD development | SpO₂ (percentage points) | 218 videos | 158 | 2.051 | 2.954 | +0.211 | 0.3994 |
-| OD historical holdout | HR (bpm) | 71 of 72 videos | 40 | 9.582 | 11.813 | +0.747 | 0.6414 |
-| OD historical holdout | SpO₂ (percentage points) | 72 videos | 41 | 2.035 | 2.398 | +0.104 | 0.6183 |
-| MCD participant folds | HR (bpm) | 1,959 windows | 60 | 1.511 | 3.707 | −0.088 | 0.9652 |
-| MCD participant folds | SpO₂ (percentage points) | 119 visits | 60 | 0.841 | 1.359 | +0.035 | 0.1426 |
+### Original videos and seven test conditions
 
-MAE gives each person equal weight. RMSE, signed bias (estimate minus reference), and Pearson correlation use individual paired observations. These are research evaluations. The OD holdout had been examined in earlier experiments and is exploratory. The table scores each output wherever it is available. Restricting OD holdout to the 71 videos with both outputs gives a SpO₂ MAE of 2.049 percentage points. [Full-precision results](reports/r23_two_routes_followup_20261205/round2/recorded_scores.csv)
+Each cell shows **previous → updated** mean absolute error (MAE). Lower is better. HR uses beats per minute (bpm) and SpO₂ uses percentage points (pp). We first average absolute errors within a participant, then give each participant equal weight.
 
-**OD.** The OD joint reader applies the frozen correlated-family guard to produce one pulse rate per video. This refinement accounts for the difference from the original Round 1 joint result below. A separate reader uses color measurements from the face, forehead and cheeks. It updates SpO₂ every five seconds starting at second 10. For evaluation we compare the last available update through second 30 with the recording label. These labels support a video-level comparison only.
+| Input | OD HR, dev (bpm) | OD SpO₂, holdout (pp) | MCD HR (bpm) | MCD SpO₂ (pp) |
+|---|---:|---:|---:|---:|
+| Original video | 7.932 → 7.836 | 2.035 → 1.989 | 1.511 → 1.373 | 0.841 → 0.836 |
+| C1 · Dim light + noise | 12.414 → 11.843 | 2.249 → 2.174 | 10.435 → 9.572 | 1.014 → 0.864 |
+| C2 · Skin patches | 8.871 → 8.780 | 2.135 → 2.073 | 1.734 → 1.464 | 0.880 → 0.862 |
+| C3 · Larger second face | 9.134 → 8.984 | 2.628 → 2.291 | 1.533 → 1.360 | 0.520 → 0.526 |
+| C4 · QVGA | 9.192 → 9.086 | 2.285 → 2.216 | 1.520 → 1.299 | 0.870 → 0.857 |
+| C5 · Subsampled face crops | 9.393 → 9.162 | 2.238 → 2.177 | 1.704 → 1.561 | 0.843 → 0.836 |
+| C6 · Sharpening proxy | 8.341 → 8.204 | 2.212 → 2.190 | 1.641 → 1.348 | 0.856 → 0.849 |
+| C7 · Blue face mask | 10.450 → 10.335 | 2.580 → 2.452 | 2.972 → 2.596 | 1.254 → 0.886 |
 
-**MCD.** The six-source P4m reader estimates pulse rate in valid 10-second windows, scored against contact PPG. The oxygen model uses baseline and pulsatile color features from the same face crops. We take the median window prediction for each visit and compare it with the fingertip reading taken before recording. The small SpO₂ MAE needs context: 97 of 119 references fall between 98% and 99%, and a constant 98% estimate achieves an MAE of 0.858 percentage points. The low correlation limits what this result shows about tracking changes in saturation.
+**Which recordings were scored?** OD HR uses 197–218 development videos per condition. OD SpO₂ uses the same 72 historical holdout videos from 41 people in every row. Each OD recording has one reference per parameter. The team had previously examined this holdout, so its results are exploratory. On the original holdout videos, HR MAE fell from **9.582 to 9.232 bpm** on 71 scorable videos from 40 people. The paired 95% interval for the change was [−0.739, +0.041] bpm.
 
-### Run Round 2 on a video
+MCD uses five participant folds. HR is scored per 10-second window against contact PPG. SpO₂ is the median prediction for a visit, compared with one fingertip reading. MCD has 592–1,959 paired HR windows and 12–119 visits with oxygen measurements per row. The same observations are used for each before-and-after pair. To compare conditions on fixed inputs, see [OD, eight people](reports/r12_improve_20261211/results/od_paired_eight.csv) and [MCD, 12 people](reports/r12_improve_20261211/results/mcd_all_conditions_same_inputs.csv).
 
-From the repository root, complete the [Linux video setup](docs/RUN_VIDEO.md), including the CPU PyTorch environment for MCD. Create an environment for the Round 2 command:
+**Interpretation.** C1 causes the largest HR errors. For C3, the updated tracker receives an initial target box. C5 here samples face crops at a nominal maximum of 10 fps. The [H.264 experiment](reports/r12_improve_20261211/README.md#c5-video-transport) measures actual video compression separately. C6 simulates sharpening. We also [tested older participants](reports/r12_improve_20261211/README.md#age-and-oxygen-range). On OD, all eight recordings with reference SpO₂ at or below 92% produced estimates above 92% in every view. On MCD, 97 of 119 original spot readings were 98–99%.
+
+[Full precision, sample counts, RMSE, bias, Pearson correlation and Bland–Altman limits](reports/r12_improve_20261211/results/condition_metrics.csv) · [Changes from the matching original video](reports/r12_improve_20261211/results/matched_native_penalty.csv) · [OD HR including the historical holdout](reports/r12_improve_20261211/results/od_hr_metrics.csv)
+
+### Run the updated readers
+
+Use Linux x86_64 with Python 3.12. Install the [system packages](docs/RUN_VIDEO.md#one-time-setup) and run the following from the repository root. The OD and MCD weights were saved with different scikit-learn versions. Create the environment for each dataset you use. MCD also requires the CPU PyTorch environment.
 
 ```bash
-python3.12 -m venv .venv/round2
-.venv/round2/bin/python -m pip install numpy pandas scipy scikit-learn joblib threadpoolctl
-CLI=reports/r23_two_routes_followup_20261205/round2/predict_video.py
-.venv/round2/bin/python "$CLI" --dataset OD --activity Task --video /path/to/od.mp4 --output output/round2_od
-.venv/round2/bin/python "$CLI" --dataset MCD --video /path/to/mcd.mp4 --output output/round2_mcd
+python3.12 tools/bootstrap_video.py
+STUDY=reports/r12_improve_20261211
+
+# OD
+python3.12 -m venv .venv/od
+.venv/od/bin/python -m pip install -r "$STUDY/requirements.txt" scikit-learn==1.9.0
+
+# MCD
+python3.12 tools/setup_env.py torch-cpu
+python3.12 -m venv .venv/mcd
+.venv/mcd/bin/python -m pip install -r "$STUDY/requirements.txt" scikit-learn==1.9.1
 ```
 
-Choose a new output directory for each run. For OD, supply the recorded activity (`Resting`, `Task`, or `Walking`). For MCD, supply `--clock /path/to/acquisition_clock.npz` when reproducing windows from a source-bound acquisition clock. Otherwise the reader uses video timestamps. Omit `--fold` for new subjects. The inference command uses the deployment oxygen model; the table reports the archived evaluation splits.
+Choose the command for your dataset. Supply an existing video and a new output directory. Set `--round 1` for HR alone.
 
-Read `processed_output.csv` for predictions and `result.json` for the video summary. The `round1/` subdirectory contains the underlying HR result. A blank HR with `hr_abstain=true` marks an abstention. OD videos shorter than ten seconds have no scheduled oxygen update.
+```bash
+.venv/od/bin/python "$STUDY/od_oxygen/predict_od_video.py" \
+  --round 2 --video /path/to/od.mp4 --activity Resting --condition native --output output/od_r2
+
+.venv/mcd/bin/python "$STUDY/predict_mcd_rounds.py" \
+  --round 2 --video /path/to/mcd.mp4 --condition native --output output/mcd_r2
+```
+
+For OD use the recorded activity (`Resting`, `Task` or `Walking`). The `--condition` argument describes the input you supply. For a two-person video, select the target in the first frame with the [C3 options](reports/r12_improve_20261211/README.md#recorded-video-inference). Read `processed_output.csv` for predictions and `result.json` for the summary. A blank HR with `hr_abstain=true` marks a window or video without a usable pulse estimate. The commands use deployment weights. The evaluation tables use the indicated splits and held-person predictions.
+
+### Earlier releases
+
+The [December 5 reader](reports/r23_two_routes_followup_20261205/round2/predict_video.py) and [its original results](reports/r23_two_routes_followup_20261205/round2/recorded_scores.csv) remain available for comparison. The following sections describe the original Round 1 commands and benchmarks, including UBFC2. In those commands, BTC denotes the organizer dataset (OD).
 
 ## Round 1: pulse rate
 
@@ -187,7 +213,8 @@ Bootstrap automatically downloads and verifies the [current R1 release: checkpoi
 | `environments/`, `tools/bootstrap_video.py` | Pinned dependencies and environment setup |
 | `configs/`, `tools/repro.py` | Private path configuration and preparation for research reproduction |
 | `reports/`, `ops/` | Experiment code with original source hashes preserved; individual data assets are not included |
-| `docs/RESULTS.md`, `docs/SOURCE_MANIFEST.json` | Updated results and source/hash inventory |
+| [December 11 release](reports/r12_improve_20261211/README.md) | Round 1 and 2 readers, condition tests, scoring instructions and aggregate results |
+| `docs/RESULTS.md`, `docs/SOURCE_MANIFEST.json` | Earlier Round 1 results and archived source hashes |
 | `submission/` | Packaging code; its presence does not mean a submission has been made |
 
 [GETTING_STARTED](docs/GETTING_STARTED.md) covers the research environments and `tools/repro.py init/doctor/prepare/plan`; [ASSETS](docs/ASSETS.md) lists the private caches/checkpoints required to reproduce the tables. Running a new video does not require those private assets. Public/P4m uses the separate `predict_public.py` command; raw-video validation on 3 recordings produced 26 windows matching R1 with a 0.000 bpm difference. See the [Round 1 package and limitations](docs/SUBMISSION_ROUND1.md).
